@@ -4,6 +4,8 @@
  * Modified work Copyright 2024 kamilsss655
  * https://github.com/kamilsss655
  *
+ * Modified 2026, see CHANGES.md
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -37,6 +39,9 @@
 #include "ui/menu.h"
 #include "ui/scanner.h"
 #include "ui/ui.h"
+#ifdef ENABLE_CW
+	#include "app/cw.h"
+#endif
 #ifdef ENABLE_MESSENGER
 	#include "ui/messenger.h"
 #endif
@@ -68,6 +73,12 @@ void GUI_DisplayScreen(void)
 				break;
 		#endif
 		
+		#ifdef ENABLE_CW
+			case DISPLAY_CW:
+				UI_DisplayCW();
+				break;
+		#endif
+
 		case DISPLAY_MENU:
 			UI_DisplayMenu();
 			break;

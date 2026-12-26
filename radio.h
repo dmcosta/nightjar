@@ -4,6 +4,8 @@
  * Modified work Copyright 2024 kamilsss655
  * https://github.com/kamilsss655
  *
+ * Modified 2026, see CHANGES.md
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -59,6 +61,8 @@ enum VfoState_t
 	VFO_STATE_VOLTAGE_HIGH
 };
 typedef enum VfoState_t VfoState_t;
+
+extern const char VfoStateNames[][11];
 
 typedef enum {
 	MODULATION_FM,

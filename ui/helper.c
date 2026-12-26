@@ -4,6 +4,8 @@
  * Modified work Copyright 2024 kamilsss655
  * https://github.com/kamilsss655
  *
+ * Modified 2026, see CHANGES.md
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -111,26 +113,19 @@ void UI_PrintStringSmall(const char *pString, uint8_t Start, uint8_t End, uint8_
 }
 
 #ifdef ENABLE_SMALL_BOLD
+	// bold is drawn by smearing the normal font one pixel to the right,
+	// which saves storing a second font
 	void UI_PrintStringSmallBold(const char *pString, uint8_t Start, uint8_t End, uint8_t Line)
 	{
-		const size_t Length = strlen(pString);
-		size_t       i;
-	
-		if (End > Start)
-			Start += (((End - Start) - (Length * 8)) + 1) / 2;
-	
-		const unsigned int char_width   = ARRAY_SIZE(gFontSmallBold[0]);
-		const unsigned int char_spacing = char_width + 1;
-		uint8_t            *pFb         = gFrameBuffer[Line] + Start;
-		for (i = 0; i < Length; i++)
-		{
-			if (pString[i] > ' ')
-			{
-				const unsigned int index = (unsigned int)pString[i] - ' ' - 1;
-				if (index < ARRAY_SIZE(gFontSmallBold))
-					memmove(pFb + (i * char_spacing) + 1, &gFontSmallBold[index], char_width);
-			}
-		}
+		uint8_t text[LCD_WIDTH];
+		uint8_t *pFb = gFrameBuffer[Line];
+
+		memcpy(text, pFb, sizeof(text));
+		memset(pFb, 0, sizeof(text));
+		UI_PrintStringSmall(pString, Start, End, Line);
+		for (unsigned int i = LCD_WIDTH - 1; i > 0; i--)
+			pFb[i] |= text[i] | (((i - Start) % 7) ? pFb[i - 1] : 0); // keep the gap between letters
+		pFb[0] |= text[0];
 	}
 #endif
 

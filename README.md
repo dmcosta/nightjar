@@ -1,22 +1,24 @@
-# Open re-implementation of the Quansheng UV-K5 v2.1.27 firmware
+# Nightjar
+
+Firmware for the Quansheng UV-K5 and UV-K6 with text messages, a spectrum analyser and a Morse terminal: type Morse on the keypad, read it on the screen.
 
 <img src="images/radio_picture.jpg" width=300 align="right"/>
 
-This repository is a fork of [Egzumer firmware](https://github.com/egzumer/uv-k5-firmware-custom) plus my changes:
+* **Guide:** every key, screen and menu item, in [docs/index.html](docs/index.html)
+* **Emulator:** two radios running the real firmware in a browser, in [docs/emulator.html](docs/emulator.html)
+* **Changes:** what is new, in [CHANGES.md](CHANGES.md)
+
+Only for the original hardware with the DP32G030 chip, not the newer V2 and V3 radios. Not an official Quansheng release. Built on the work of others, see [Credits](#credits).
+
+## Features
 
 * `ENABLE_SPECTRUM_CHANNEL_SCAN` this enables spectrum channel scan mode (enter by going into memory mode and press F+5, this allows SUPER fast channel scanning (**4.5x faster than regular scanning**), regular scan of 200 memory channels takes roughly 18 seconds, **spectrum memory scan takes roughly 4 seconds**, if you have less channels stored i.e 50 - the spectrum memory scan will take only **1 second**
-* **NUNU Protocol** - message hopping mesh network functionality which allows to extend the range of infrastructure-less communications via intermediate stations (nodes), more info at [Mesh network](https://github.com/kamilsss655/uv-k5-firmware-custom/wiki/43-%E2%80%90-Mesh-network)
-* `ENABLE_ENCRYPTION` - ChaCha20 256 bit encryption for the messenger, more info at [Encryption](https://github.com/kamilsss655/uv-k5-firmware-custom/wiki/44-%E2%80%90-Encryption#details)
 * Fixed AM AGC so **AM demodulation is crystal clear**, no audible clicks, no need for `AM_FIX`.
 * `RxOff` menu setting offsets the receive frequency by any specified amount in the range of `0-150Mhz` for use with upconverters. Allows to fine tune frequency (in `1kHz` steps) as opposed to other implementations that use hardcoded offsets. (**IMPORTANT: Make sure you set this value to 0 if not using an upconverter, when used for the first time. Otherwise it might load some random offset from EEPROM.**)
 * `ENABLE_SPECTRUM_COPY_VFO` allowing to exit the spectrum and fine tuning screen with PTT button and copy current peak frequency, modulation, step, bandwidth to VFO. Also entering spectrum will carry these settings from VFO (full integration). Now to enter fine tuning screen in spectrum press MENU button. This allows you to save and respond to the frequencies found much faster.
 * `ENABLE_SPECTRUM_SHOW_CHANNEL_NAME` shows channel number and channel name of the peak frequency in spectrum
 * `ENABLE_ADJUSTABLE_RX_GAIN_SETTINGS` keeps the rx gain settings set in spectrum mode after exit (otherwise these are always overwritten to default value), this makes much more sense considering that we have a radio with user adjustable gain so why not use it to adjust to current radio conditions, maximum gain allows to greatly increase reception in scan memory channels mode (in this configuration default gain settings are only set at boot and when exiting AM modulation mode to set it to sane value after am fix)
-* `VOXSen` fixed and improved VOX sensitivity setting from menu. Added `VoxDel` - VOX delay setting allowing to set value to `0` for no VOX delay which might be useful for packet radio enthusiasts (APRS etc.).
 * `SqTone` configurable squelch tail tones and 180* phase shift tail when in CTCSS mode
-
-> [!NOTE]
-> You might be interested in my new open-source project [ESPRI](https://github.com/kamilsss655/ESPRI).
 
 > [!TIP]
 > Due to recent CHIRP update many custom firmwares (including this one) are not supported and require a custom [uvk5-chirp-driver](https://github.com/kamilsss655/uvk5-chirp-driver).
@@ -61,16 +63,6 @@ Video showing AM reception in VFO mode:
 Video showing SSB reception with a CB antenna mounted on the roof of a car:
 
 https://github.com/kamilsss655/uv-k5-firmware-custom/assets/8842065/d0e931ba-90ca-4644-b48e-4aace1d1842c
-
-Video of the NUNU Protocol enabling message hopping (available in v.21.0):
-
-https://github.com/user-attachments/assets/c9113fb5-de3a-47fe-88d5-c8b49d40b273
-
-https://github.com/kamilsss655/uv-k5-firmware-custom/assets/8842065/5392ce36-9308-4a54-a92c-a82474b4b0d5
-
-Video of the NUNU Protocol with 4 radios:
-
-https://github.com/kamilsss655/uv-k5-firmware-custom/assets/8842065/078dca54-b9aa-4930-bf19-0529c1c1791b
 
 ## Main features:
 * many of OneOfEleven mods:
@@ -117,10 +109,6 @@ https://github.com/kamilsss655/uv-k5-firmware-custom/assets/8842065/078dca54-b9a
 
 * [Messenger](https://github.com/kamilsss655/uv-k5-firmware-custom/wiki/42--%E2%80%90-Messenger)
 
-* [Mesh network](https://github.com/kamilsss655/uv-k5-firmware-custom/wiki/43-%E2%80%90-Mesh-network)
-
-* [Encryption](https://github.com/kamilsss655/uv-k5-firmware-custom/wiki/44-%E2%80%90-Encryption)
-
 * [FM broadcast radio receiver](https://github.com/kamilsss655/uv-k5-firmware-custom/wiki/50-%E2%80%90--FM-broadcast-radio-receiver)
 
 * [Flashing the firmware](https://github.com/kamilsss655/uv-k5-firmware-custom/wiki/60-%E2%80%90-Flashing-the-firmware)
@@ -129,6 +117,26 @@ https://github.com/kamilsss655/uv-k5-firmware-custom/assets/8842065/078dca54-b9a
 
 * [Tips & Tricks and Known Issues](https://github.com/kamilsss655/uv-k5-firmware-custom/wiki/80-%E2%80%90-Tips-&-Tricks-and-Known-Issues)
 
+
+## Morse (CW)
+
+Select a frequency or channel, then press `F` and `7`. Everything stays on that frequency until you leave with `EXIT`.
+
+| Key | Short press | Held |
+|---|---|---|
+| `0`-`9` | type | `1`-`4`: save the typed text, or recall it when nothing is typed |
+| `M` | send (empty line: send the last text again) | send, and repeat with 10 s of listening in between |
+| `UP` / `DOWN` | speed, 5-40 WPM | tone pitch, 400-1200 Hz |
+| `*` | letters / digits | real CW / tone over FM |
+| `F` | erase | clear everything |
+| `EXIT` | stop sending, or leave | |
+
+`PTT` is a straight key, the upper side button sends dots and the lower one dashes. Both stations must use the same signal type.
+Settings and messages are stored at EEPROM 0x1D00-0x1D87 (upper half of the unused DTMF contact list).
+
+## Testing without a radio
+
+`tools/emulator.sh` builds the firmware in Docker, runs the automated tests and opens two emulated radios in the browser.
 
 ## Radio performance
 
@@ -163,7 +171,7 @@ ENABLE_AIRCOPY                     := 0       easier to just enter frequency wit
 ENABLE_FMRADIO                     := 1       WBFM VHF broadcast band receiver
 ENABLE_NOAA                        := 0       everything NOAA (only of any use in the USA)
 ENABLE_VOICE                       := 0       want to hear voices ?
-ENABLE_VOX                         := 1
+ENABLE_VOX                         := 0
 ENABLE_ALARM                       := 0       TX alarms
 ENABLE_TX1750                      := 0       side key 1750Hz TX tone (older style repeater access)
 ENABLE_PWRON_PASSWORD              := 0       power-on password stuff
@@ -196,7 +204,8 @@ ENABLE_MESSENGER                   := 1       enable messenger
 ENABLE_MESSENGER_FSK_MUTE          := 1       mutes speaker once it detects fsk sync word (might cause unintentional mutes during ctcss rx)
 ENABLE_MESSENGER_NOTIFICATION      := 1       enable messenger delivery notification
 ENABLE_MESSENGER_UART              := 0       enable sending messages via serial with SMS:content command (unreliable)
-ENABLE_ENCRYPTION                  := 1       enable ChaCha20 256 bit encryption for messenger
+ENABLE_ENCRYPTION                  := 0       enable ChaCha20 256 bit encryption for messenger
+ENABLE_CW                          := 1       Morse terminal (F + 7): type and send, decode, hand keying
 ```
 
 
@@ -225,7 +234,9 @@ make run
 
 ## Credits
 
-Many thanks to various people on Telegram for putting up with me during this effort and helping:
+Nightjar is a modified version of [NUNU](https://github.com/kamilsss655/uv-k5-firmware-custom) by kamilsss655, which builds on the firmware by egzumer, OneOfEleven and DualTachyon. Morse keying was learned from [CEC](https://github.com/phdlee/uvk5cec), tone detection from [sotto](https://github.com/baitisj/sotto).
+
+Thanks from the earlier authors to:
 
 * [OneOfEleven](https://github.com/OneOfEleven)
 * [DualTachyon](https://github.com/DualTachyon)
@@ -258,7 +269,6 @@ Thank you for your interest in contributing to this project! Here are some of th
 * Record videos and post on other platforms
 * Spread the word about this project
 * Write and edit the documentation
-* Donate to the project using the "Sponsor" button
    
 ## License
 
@@ -267,6 +277,8 @@ https://github.com/DualTachyon
 
 Modified work Copyright 2024 kamilsss655
 https://github.com/kamilsss655
+
+Nightjar modifications 2026, see [CHANGES.md](CHANGES.md)
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.

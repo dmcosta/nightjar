@@ -4,6 +4,8 @@
  * Modified work Copyright 2024 kamilsss655
  * https://github.com/kamilsss655
  *
+ * Modified 2026, see CHANGES.md
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -19,6 +21,7 @@
 
 #include <stdio.h>   // NULL
 
+#include "app/cw.h"
 #include "audio.h"
 #include "bk4819.h"
 #include "bsp/dp32g030/gpio.h"
@@ -45,6 +48,15 @@ __inline uint16_t scale_freq(const uint16_t freq)
 {
 //	return (((uint32_t)freq * 1032444u) + 50000u) / 100000u;   // with rounding
 	return (((uint32_t)freq * 1353245u) + (1u << 16)) >> 17;   // with rounding
+}
+
+// tones that the DTMF/SelCall detector looks for: 128 * cos(2 pi f / 8463 Hz)
+const uint8_t DtmfTones[16] = {0x6F, 0x6B, 0x67, 0x62, 0x50, 0x47, 0x3A, 0x2C, 0x41, 0x37, 0x25, 0x17, 0xE4, 0xCB, 0xB5, 0x9F};
+
+void BK4819_SetToneTable(const uint8_t *pTones)
+{
+	for (unsigned int i = 0; i < 16; i++)
+		BK4819_WriteRegister(BK4819_REG_09, (i << 12) | pTones[i]);
 }
 
 void BK4819_Init(void)
@@ -89,29 +101,7 @@ void BK4819_Init(void)
 		(58u <<  4) |     // AF Rx Gain-2
 		( 8u <<  0));     // AF DAC Gain (after Gain-1 and Gain-2)
 
-#if 1
-	const uint8_t dtmf_coeffs[] = {111, 107, 103, 98, 80, 71, 58, 44, 65, 55, 37, 23, 228, 203, 181, 159};
-	for (unsigned int i = 0; i < ARRAY_SIZE(dtmf_coeffs); i++)
-		BK4819_WriteRegister(BK4819_REG_09, (i << 12) | dtmf_coeffs[i]);
-#else
-	// original code
-	BK4819_WriteRegister(BK4819_REG_09, 0x006F);  // 6F
-	BK4819_WriteRegister(BK4819_REG_09, 0x106B);  // 6B
-	BK4819_WriteRegister(BK4819_REG_09, 0x2067);  // 67
-	BK4819_WriteRegister(BK4819_REG_09, 0x3062);  // 62
-	BK4819_WriteRegister(BK4819_REG_09, 0x4050);  // 50
-	BK4819_WriteRegister(BK4819_REG_09, 0x5047);  // 47
-	BK4819_WriteRegister(BK4819_REG_09, 0x603A);  // 3A
-	BK4819_WriteRegister(BK4819_REG_09, 0x702C);  // 2C
-	BK4819_WriteRegister(BK4819_REG_09, 0x8041);  // 41
-	BK4819_WriteRegister(BK4819_REG_09, 0x9037);  // 37
-	BK4819_WriteRegister(BK4819_REG_09, 0xA025);  // 25
-	BK4819_WriteRegister(BK4819_REG_09, 0xB017);  // 17
-	BK4819_WriteRegister(BK4819_REG_09, 0xC0E4);  // E4
-	BK4819_WriteRegister(BK4819_REG_09, 0xD0CB);  // CB
-	BK4819_WriteRegister(BK4819_REG_09, 0xE0B5);  // B5
-	BK4819_WriteRegister(BK4819_REG_09, 0xF09F);  // 9F
-#endif
+	BK4819_SetToneTable(DtmfTones);
 
 	BK4819_WriteRegister(BK4819_REG_1F, 0x5454);
 	BK4819_WriteRegister(BK4819_REG_3E, 0xA037);
@@ -1099,7 +1089,11 @@ void BK4819_TxOn_Beep(void)
 	BK4819_WriteRegister(BK4819_REG_37, 0x1D0F);
 	BK4819_WriteRegister(BK4819_REG_52, 0x028F);
 	BK4819_WriteRegister(BK4819_REG_30, 0x0000);
+#ifdef ENABLE_CW
+	BK4819_WriteRegister(BK4819_REG_30, gCwCarrierKeyed ? 0xC1F6 : 0xC1FE);  // output stage off until the key goes down
+#else
 	BK4819_WriteRegister(BK4819_REG_30, 0xC1FE);
+#endif
 }
 
 void BK4819_ExitSubAu(void)

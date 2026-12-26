@@ -4,6 +4,8 @@
  * Modified work Copyright 2024 kamilsss655
  * https://github.com/kamilsss655
  *
+ * Modified 2026, see CHANGES.md
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -52,12 +54,7 @@ uint16_t TONE2_FREQ;
 
 #define NEXT_CHAR_DELAY 100 // 10ms tick
 
-char T9TableLow[9][4] = { {',', '.', '?', '!'}, {'a', 'b', 'c', '\0'}, {'d', 'e', 'f', '\0'}, {'g', 'h', 'i', '\0'}, {'j', 'k', 'l', '\0'}, {'m', 'n', 'o', '\0'}, {'p', 'q', 'r', 's'}, {'t', 'u', 'v', '\0'}, {'w', 'x', 'y', 'z'} };
-char T9TableUp[9][4] = { {',', '.', '?', '!'}, {'A', 'B', 'C', '\0'}, {'D', 'E', 'F', '\0'}, {'G', 'H', 'I', '\0'}, {'J', 'K', 'L', '\0'}, {'M', 'N', 'O', '\0'}, {'P', 'Q', 'R', 'S'}, {'T', 'U', 'V', '\0'}, {'W', 'X', 'Y', 'Z'} };
-unsigned char numberOfLettersAssignedToKey[9] = { 4, 3, 3, 3, 3, 3, 4, 3, 4 };
-
-char T9TableNum[9][4] = { {'1', '\0', '\0', '\0'}, {'2', '\0', '\0', '\0'}, {'3', '\0', '\0', '\0'}, {'4', '\0', '\0', '\0'}, {'5', '\0', '\0', '\0'}, {'6', '\0', '\0', '\0'}, {'7', '\0', '\0', '\0'}, {'8', '\0', '\0', '\0'}, {'9', '\0', '\0', '\0'} };
-unsigned char numberOfNumsAssignedToKey[9] = { 1, 1, 1, 1, 1, 1, 1, 1, 1 };
+static const char T9Table[9][4] = { {',', '.', '?', '!'}, {'A', 'B', 'C', '\0'}, {'D', 'E', 'F', '\0'}, {'G', 'H', 'I', '\0'}, {'J', 'K', 'L', '\0'}, {'M', 'N', 'O', '\0'}, {'P', 'Q', 'R', 'S'}, {'T', 'U', 'V', '\0'}, {'W', 'X', 'Y', 'Z'} };
 
 char cMessage[PAYLOAD_LENGTH];
 char lastcMessage[PAYLOAD_LENGTH];
@@ -421,54 +418,34 @@ void MSG_HandleReceive(){
 // ---------------------------------------------------------------------------------
 
 void insertCharInMessage(uint8_t key) {
-	if ( key == KEY_0 ) {
-		if ( keyboardType == NUMERIC ) {
-			cMessage[cIndex] = '0';
-		} else {
-			cMessage[cIndex] = ' ';
-		}
-		if ( cIndex < MAX_MSG_LENGTH ) {
-			cIndex++;
-		}
-	} else if (prevKey == key)
-	{
-		cIndex = (cIndex > 0) ? cIndex - 1 : 0;
-		if ( keyboardType == NUMERIC ) {
-			cMessage[cIndex] = T9TableNum[key - 1][(++prevLetter) % numberOfNumsAssignedToKey[key - 1]];
-		} else if ( keyboardType == LOWERCASE ) {
-			cMessage[cIndex] = T9TableLow[key - 1][(++prevLetter) % numberOfLettersAssignedToKey[key - 1]];
-		} else {
-			cMessage[cIndex] = T9TableUp[key - 1][(++prevLetter) % numberOfLettersAssignedToKey[key - 1]];
-		}
-		if ( cIndex < MAX_MSG_LENGTH ) {
-			cIndex++;
-		}
-	}
-	else
-	{
-		prevLetter = 0;
-		if ( cIndex >= MAX_MSG_LENGTH ) {
-			cIndex = (cIndex > 0) ? cIndex - 1 : 0;
-		}
-		if ( keyboardType == NUMERIC ) {
-			cMessage[cIndex] = T9TableNum[key - 1][prevLetter];
-		} else if ( keyboardType == LOWERCASE ) {
-			cMessage[cIndex] = T9TableLow[key - 1][prevLetter];
-		} else {
-			cMessage[cIndex] = T9TableUp[key - 1][prevLetter];
-		}
-		if ( cIndex < MAX_MSG_LENGTH ) {
-			cIndex++;
-		}
+	char c;
 
-	}
-	cMessage[cIndex] = '\0';
 	if ( keyboardType == NUMERIC ) {
-		prevKey = 0;
-		prevLetter = 0;
+		c = '0' + key;
+		key = 0;
+	} else if ( key == KEY_0 ) {
+		c = ' ';
 	} else {
-		prevKey = key;
+		if ( prevKey == key && cIndex > 0 ) {
+			// same key again: replace the letter by the next one
+			cIndex--;
+			if ( ++prevLetter > 3 || T9Table[key - 1][prevLetter] == '\0' )
+				prevLetter = 0;
+		} else {
+			prevLetter = 0;
+		}
+		c = T9Table[key - 1][prevLetter];
+		if ( keyboardType == LOWERCASE )
+			c |= 0x20; // leaves punctuation as it is
 	}
+
+	prevKey = key;
+
+	// when full, the last character is overwritten
+	if ( cIndex >= MAX_MSG_LENGTH )
+		cIndex = MAX_MSG_LENGTH - 1;
+	cMessage[cIndex++] = c;
+	cMessage[cIndex] = '\0';
 }
 
 void processBackspace() {

@@ -4,6 +4,8 @@
  * Modified work Copyright 2024 kamilsss655
  * https://github.com/kamilsss655
  *
+ * Modified 2026, see CHANGES.md
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -45,6 +47,9 @@
 #include "ui/inputbox.h"
 #include "ui/ui.h"
 #include <stdlib.h>
+#ifdef ENABLE_CW
+	#include "app/cw.h"
+#endif
 #ifdef ENABLE_MESSENGER
 	#include "app/messenger.h"
 #endif
@@ -245,7 +250,7 @@ static void processFKeyFunction(const KEY_Code_t Key, const bool beep)
 #endif
 			}
 			else {
-#ifdef ENABLE_VOX
+#if defined(ENABLE_VOX) || defined(ENABLE_CW)
 				toggle_chan_scanlist();
 #endif
 			}
@@ -257,7 +262,10 @@ static void processFKeyFunction(const KEY_Code_t Key, const bool beep)
 			break;
 
 		case KEY_7:
-#ifdef ENABLE_VOX
+#ifdef ENABLE_CW
+			APP_RunCW();
+			gRequestDisplayScreen = DISPLAY_MAIN;
+#elif defined(ENABLE_VOX)
 			ACTION_Vox();
 #else
 			toggle_chan_scanlist();

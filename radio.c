@@ -4,6 +4,8 @@
  * Modified work Copyright 2024 kamilsss655
  * https://github.com/kamilsss655
  *
+ * Modified 2026, see CHANGES.md
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -38,6 +40,9 @@
 #include "settings.h"
 #include "ui/menu.h"
 #include "board.h"
+#ifdef ENABLE_CW
+	#include "app/cw.h"
+#endif
 #ifdef ENABLE_MESSENGER
 	#include "app/messenger.h"
 #endif
@@ -833,11 +838,16 @@ void RADIO_SetTxParameters(void)
 
 	BK4819_PickRXFilterPathBasedOnFrequency(gCurrentVfo->pTX->Frequency);
 
-	BK4819_ToggleGpioOut(BK4819_GPIO1_PIN29_PA_ENABLE, true);
+#ifdef ENABLE_CW
+	if (!gCwCarrierKeyed)
+#endif
+	{
+		BK4819_ToggleGpioOut(BK4819_GPIO1_PIN29_PA_ENABLE, true);
 
-	SYSTEM_DelayMs(5);
+		SYSTEM_DelayMs(5);
 
-	BK4819_SetupPowerAmplifier(gCurrentVfo->TXP_CalculatedSetting, gCurrentVfo->pTX->Frequency);
+		BK4819_SetupPowerAmplifier(gCurrentVfo->TXP_CalculatedSetting, gCurrentVfo->pTX->Frequency);
+	}
 
 	SYSTEM_DelayMs(10);
 
@@ -889,6 +899,8 @@ void RADIO_SetModulation(ModulationMode_t modulation)
 	BK4819_WriteRegister(BK4819_REG_3D, modulation == MODULATION_USB ? 0 : 0x2AAB);
 	BK4819_SetRegValue(afcDisableRegSpec, modulation != MODULATION_FM);
 }
+
+const char VfoStateNames[][11] = {"", "BUSY", "BAT LOW", "TX DISABLE", "TIMEOUT", "ALARM", "VOLT HIGH"};
 
 void RADIO_SetVfoState(VfoState_t State)
 {

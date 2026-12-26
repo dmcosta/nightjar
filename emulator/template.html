@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nightjar emulator</title>
+<style>
+:root{--bg:#e4e6e3;--panel:#f3f4f1;--ink:#1d211e;--dim:#5c645e;--line:#c4c9c2;--accent:#b4481e;--ok:#2c6e3f;--bad:#a3271b;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#191c1a;--panel:#232724;--ink:#e4e8e3;--dim:#9aa39b;--line:#3a413b;--accent:#e98453;--ok:#7cc48e;--bad:#ef8a7c}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--line)}
+h1{font-size:17px;margin:0 auto 0 0;font-weight:650}h2{font-size:15px;margin:0 0 10px;font-weight:650}
+button,input,select{font:inherit;color:inherit}.b{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 11px;cursor:pointer}.b:hover{border-color:var(--dim)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main{display:grid;grid-template-columns:auto minmax(300px,1fr);gap:24px;padding:20px;max-width:1240px;margin:auto;align-items:start}
+#radios{display:flex;gap:24px;flex-wrap:wrap}
+.unit{width:300px}.cap{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;color:var(--dim);font-size:13px}.cap b{color:var(--ink);font-size:15px}.unit.sel .cap b{color:var(--accent)}
+.body{position:relative;background:#2a2c2d;border-radius:18px 18px 26px 26px;padding:16px 16px 20px 30px;color:#eceeec;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.led{width:9px;height:9px;border-radius:50%;background:#111;margin:0 0 8px auto}.led.red{background:#ff3b2f}.led.green{background:#37d65c}
+canvas{display:block;width:100%;image-rendering:pixelated;border-radius:4px;background:#8f9a90}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}
+.k{height:46px;border:0;border-radius:8px;background:#45494a;color:#f4f5f3;font-weight:650;font-size:17px;line-height:1.05;cursor:pointer;padding:0}.k small{display:block;font-size:10px;font-weight:450;color:#c3c8c3;margin-top:3px}
+.k.nav{background:#5b6061;font-size:14px}.k.down,.side.down{background:var(--accent)}
+.side{position:absolute;left:-6px;width:24px;border:0;border-radius:5px;background:#45494a;color:#f4f5f3;font-size:10px;font-weight:650;cursor:pointer;padding:0}.ptt{top:60px;height:74px}.s1{top:146px;height:38px}.s2{top:192px;height:38px}
+.under{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.under .b{font-size:13px;padding:4px 9px}.under .send{display:flex;gap:6px;width:100%}.under input{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 9px}
+.fault{margin-top:10px;color:var(--bad);font-size:13px;overflow-wrap:anywhere}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+label.r{display:grid;grid-template-columns:112px 1fr 84px;gap:10px;align-items:center;margin:6px 0;font-size:14px}label.r output{text-align:right;font-variant-numeric:tabular-nums}input[type=range]{accent-color:var(--accent);width:100%}
+#log{max-height:430px;overflow:auto;margin:0;padding:0;list-style:none;font-size:14px}#log li{border-top:1px solid var(--line);padding:8px 0}#log .m{color:var(--dim);font-size:13px}#log code{display:block;font-size:12px;color:var(--dim);overflow-wrap:anywhere}.ok{color:var(--ok)}.bad{color:var(--bad)}
+.note{color:var(--dim);font-size:13px;margin:8px 0 0}
+@media(max-width:1000px){main{grid-template-columns:1fr;padding:16px 12px 16px 18px}}
+</style></head><body>
+<header><h1>Nightjar emulator</h1><span id="fw" class="note" style="margin:0"></span>
+<label>Speed <select id="speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="0">Pause</option></select></label>
+<label><input type="checkbox" id="snd"> Beeps</label><button class="b" id="load">Load firmware…</button><button class="b" id="second">Remove radio B</button></header>
+<!--SITE--><main><div id="radios"></div><div>
+<section class="panel"><h2>Radio path</h2>
+<label class="r">Signal <input type="range" id="dbm" min="-125" max="-40" value="-70"><output id="dbmO"></output></label>
+<label class="r">Bit errors <input type="range" id="ber" min="0" max="50" value="0"><output id="berO"></output></label>
+<p class="note">Both radios need the same frequency. Bit errors are set by hand; they do not follow from signal strength.</p></section>
+<section class="panel"><h2>On air</h2><ul id="log"><li class="m">Nothing sent yet. On a radio, press F then M for the messenger, or F then 7 for Morse.</li></ul></section>
+<section class="panel"><h2>Morse screen (F then 7)</h2><p class="note" style="margin:0 0 14px">Type on the keypad, M sends, EXIT stops or leaves. ▲▼ change speed, held they change pitch. * switches letters and digits, held it switches between real CW and tone over FM; both radios must match. F erases, held it clears all. Hold 1 to 4 to save the typed text, or to recall it when nothing is typed. Hold M to repeat every 10 seconds. PTT is a straight key, F1 sends dots, F2 dashes.</p><h2>Keyboard</h2><p class="note" style="margin:0">Click a radio to select it. Digits, * and F work as labelled; Enter is MENU, Esc is EXIT, arrows are ▲▼, Space is PTT, Q and W are the side buttons. Hold a key for a long press.</p></section>
+</div></main><input type="file" id="file" hidden>
+<script>/*K5*/</script><script>
+const FW=Uint8Array.from(atob("/*FW*/"),c=>c.charCodeAt(0));
+const $=i=>document.getElementById(i),air=new K5.Air(),units=[];const SCREEN=+"/*SCREEN*/";let firmware=FW,fwName="/*NAME*/",sel=null;
+const LAY=[['MENU','M','','nav'],['UP','▲','','nav'],['DOWN','▼','','nav'],['EXIT','EXIT','','nav'],['1','1','band'],['2','2','A/B'],['3','3','VFO/MR'],['*','*','scan'],['4','4','FC'],['5','5','spectrum'],['6','6','power'],['0','0','FM'],['7','7','CW'],['8','8','reverse'],['9','9','call'],['F','F','#']];
+const store={get:n=>{try{const s=localStorage['k5ee'+n];return s&&Uint8Array.from(atob(s),c=>c.charCodeAt(0))}catch{return null}},set:(n,e)=>{try{localStorage['k5ee'+n]=btoa(String.fromCharCode(...e))}catch{}},del:n=>{try{delete localStorage['k5ee'+n]}catch{}}};
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+class Unit{
+ constructor(name){this.name=name;this.r=new K5.Radio({firmware,air,name,eeprom:store.get(name)||undefined});this.saved=0;this.btn={};this.busy=0;
+  const u=this.el=el('div','unit');u.dataset.radio=name;const cap=el('div','cap');cap.append(el('b','','Radio '+name),this.info=el('span'));const body=el('div','body');
+  body.append(this.led=el('div','led'),this.cv=el('canvas'));this.cv.width=128;this.cv.height=64;this.cv.setAttribute('role','img');this.cv.setAttribute('aria-label','Radio '+name+' screen');this.cx=this.cv.getContext('2d');this.img=this.cx.createImageData(128,64);
+  for(const[k,c,l]of[['PTT','ptt','PTT'],['SIDE1','s1','F1'],['SIDE2','s2','F2']])body.append(this.key(k,'side '+c,l));
+  const ks=el('div','keys');for(const[k,l,s,c]of LAY){const b=this.key(k,'k '+(c||''),l);if(s)b.append(el('small','',s));ks.append(b)}body.append(ks);
+  const under=el('div','under'),f=el('div','send'),i=el('input'),go=el('button','b','Type and send');i.placeholder='Text to type on the keypad';i.maxLength=29;i.setAttribute('aria-label','Text to type on radio '+name);f.append(i,go);go.onclick=()=>{if(i.value.trim())this.send(i.value);i.value=''};i.onkeydown=e=>{if(e.key==='Enter')go.click()};
+  const act=(t,fn)=>{const b=el('button','b',t);b.onclick=fn;return b};
+  under.append(f,act('Restart',()=>this.r.reset()),act('Load memory…',()=>pick(b=>{if(b.length<8192)return alert('A memory dump must be at least 8192 bytes.');this.r.eeprom.set(b.subarray(0,8192));store.set(name,this.r.eeprom);this.r.reset()})),act('Save memory',()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([this.r.eeprom]));a.download='k5-'+name+'-eeprom.bin';a.click()}),act('Default memory',()=>{this.r.eeprom.set(K5.defaultEeprom());store.del(name);this.r.reset()}));
+  u.append(cap,body,this.flt=el('div','fault'),under);u.addEventListener('pointerdown',()=>select(this));$('radios').append(u)}
+ key(k,c,l){const b=el('button',c,l);b.type='button';b.dataset.key=k;b.tabIndex=-1;b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);this.down(k)};b.onpointerup=b.onpointercancel=()=>this.up(k);b.oncontextmenu=e=>e.preventDefault();this.btn[k]=b;return b}
+ down(k){if(this.r.keys.has(k))return;this.at=this.r.seconds;this.r.press(k);this.btn[k].classList.add('down')}
+ up(k){const r=this.r;r.after(.09-(r.seconds-this.at),()=>{r.release(k);this.btn[k].classList.remove('down')})} /* quick clicks last at least 90 ms */
+ send(t){const r=this.r;let at=Math.max(0,this.busy-r.seconds,4-(r.cycles-r.bootCycle)/K5.HZ);const tap=(k,w=0)=>{at+=w;r.after(at,()=>{r.press(k);this.btn[k].classList.add('down')});r.after(at+.12,()=>{r.release(k);this.btn[k].classList.remove('down')});at+=.3};
+  const cw=this.screen()===6;if(!cw&&!this.inMsg()&&this.busy<=r.seconds){tap('EXIT');tap('F',.2);tap('MENU');at+=.3}for(const k of K5.keystrokes(t,cw))tap(k.key,k.wait);tap('MENU',.2);this.busy=r.seconds+at}
+ screen(){return firmware===FW&&SCREEN?this.r.ram[SCREEN-0x20000000]:-1} /* only known for the built-in firmware */
+ inMsg(){if(this.screen()>=0)return this.screen()===5;let n=0;for(let x=0;x<11;x++)n+=this.r.lcd.pixel(2+x,44)&&x<9?1:0;return n===9&&!!this.r.lcd.pixel(2,48)}
+ draw(){const r=this.r,L=r.lcd,bl=r.backlight;const key=L.version+'|'+bl;if(key!==this.k){this.k=key;const d=this.img.data,on=[24,28,30],lit=[206,222,230],un=[128,140,132],m=Math.min(1,Math.sqrt(bl)*1.1);let p=0;for(let y=0;y<64;y++)for(let x=0;x<128;x++){const q=L.pixel(x,y);for(let c=0;c<3;c++)d[p++]=q?on[c]:un[c]+(lit[c]-un[c])*m;d[p++]=255}this.cx.putImageData(this.img,0,0)}
+  this.led.className='led '+r.led;this.info.textContent=(r.rf.onAir?'transmitting ':r.rf.rxOn?'listening ':'asleep ')+(r.rf.freq/1e5).toFixed(5)+(r.flashlight?' · light on':'');
+  this.flt.textContent=r.fault?'Firmware crashed: '+r.fault.msg+' (pc 0x'+(r.fault.pc>>>0).toString(16)+'). Press Restart.':'';
+  if(r.i2c.writes!==this.saved){this.saved=r.i2c.writes;clearTimeout(this.t);this.t=setTimeout(()=>store.set(this.name,r.eeprom),300)}}
+}
+function select(u){sel=u;for(const x of units)x.el.classList.toggle('sel',x===u)}
+function pick(fn){const f=$('file');f.value='';f.onchange=async()=>{if(f.files[0])fn(new Uint8Array(await f.files[0].arrayBuffer()),f.files[0].name)};f.click()}
+units.push(new Unit('A'),new Unit('B'));select(units[0]);const showFw=()=>$('fw').textContent=fwName+', '+(61440-firmware.length)+' bytes free';showFw();
+$('second').onclick=()=>{if(units[1]){const u=units.pop();air.radios.splice(air.radios.indexOf(u.r),1);u.el.remove();select(units[0]);$('second').textContent='Add radio B'}else{const u=new Unit('B');u.r.cycles=units[0].r.cycles;u.r.reset();units.push(u);$('second').textContent='Remove radio B'}};
+$('load').onclick=()=>pick((b,n)=>{try{for(const u of units)u.r.loadFirmware(b);firmware=b;fwName=n;showFw()}catch(e){alert('Could not load: '+e.message)}});
+const env=()=>{air.pathDbm=+$('dbm').value;air.ber=$('ber').value/1000;$('dbmO').textContent=air.pathDbm+' dBm';$('berO').textContent=(air.ber*100).toFixed(1)+' %'};$('dbm').oninput=$('ber').oninput=env;env();
+const MAP={Enter:'MENU',Escape:'EXIT',ArrowUp:'UP',ArrowDown:'DOWN',' ':'PTT',q:'SIDE1',w:'SIDE2',f:'F','*':'*','#':'F'},held={};
+addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea')||e.metaKey||e.ctrlKey||e.altKey||e.repeat&&held[e.code])return e.repeat&&held[e.code]&&e.preventDefault();const k=/^\d$/.test(e.key)?e.key:MAP[e.key]||MAP[e.key.toLowerCase()];if(!k||!sel)return;if(e.target.closest&&e.target.closest('header button,.under button')&&(e.key===' '||e.key==='Enter'))return;e.preventDefault();held[e.code]=[sel,k];sel.down(k)});
+addEventListener('keyup',e=>{const h=held[e.code];if(h){delete held[e.code];h[0].up(h[1])}});addEventListener('blur',()=>{for(const c in held){held[c][0].up(held[c][1]);delete held[c]}});
+const TYPE={100:'Message',101:'Encrypted message',102:'Delivery receipt'};
+function morseRow(p){const li=el('li'),m=K5.readMarks(p.marks),h=el('div');h.append(el('b','',p.from+' '),'Morse “'+m.text+'”');li.append(h,el('div','m',p.t.toFixed(1)+' s, '+(p.freq/1e5).toFixed(3)+' MHz, '+(p.kind==='tone'?'tone over FM':'real CW')+', '+Math.round(m.wpm)+' WPM'),el('code','',m.code));return li}
+function row(p){if(p.marks)return morseRow(p);const li=el('li'),txt=String.fromCharCode(...p.data.slice(1,31)).split('\0')[0];const head=el('div');head.append(el('b','',p.from+' '),(TYPE[p.data[0]]||'Packet type '+p.data[0])+(p.data[0]===100?' “'+txt+'”':''));li.append(head,el('div','m',p.t.toFixed(1)+' s, '+(p.freq/1e5).toFixed(3)+' MHz, '+p.baud+' baud, '+Math.round(p.dur*1000)+' ms on air'));
+ for(const h of p.heardBy)li.append(el('div',h.result==='received'?'ok':h.result==='receiving'?'m':'bad',h.radio+' '+h.result));li.append(el('code','',p.data.map(b=>b.toString(16).padStart(2,'0')).join(' ')));return li}
+let sig='';function drawLog(){const L=air.log.slice(-30).reverse();const s=L.length+'|'+air.log.length+JSON.stringify(L.slice(0,4).map(p=>[p.t,p.heardBy,p.marks&&p.marks.length]));if(s===sig||!L.length)return;sig=s;$('log').replaceChildren(...L.map(row))}
+let ac,osc=[];function sound(){if(!$('snd').checked){for(const o of osc)o&&(o.g.gain.value=0);return}ac=ac||new AudioContext();units.forEach((u,i)=>{if(!osc[i]){const o=ac.createOscillator(),g=ac.createGain();g.gain.value=0;o.connect(g).connect(ac.destination);o.start();osc[i]={o,g}}const t=u.r.tone;osc[i].g.gain.value=t?.04:0;if(t)osc[i].o.frequency.value=t})}
+let last=performance.now();function frame(now){let owed=Math.min(1,(now-last)/1000)*$('speed').value;last=now;const stop=performance.now()+(owed>.2?400:40);while(owed>0&&performance.now()<stop){air.run(Math.min(owed,.005));owed-=.005}for(const u of units)u.draw();drawLog();sound();requestAnimationFrame(frame)}requestAnimationFrame(frame);
+</script></body></html>

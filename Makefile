@@ -15,10 +15,10 @@ ENABLE_AIRCOPY                := 0
 ENABLE_FMRADIO                := 1
 ENABLE_NOAA                   := 0
 ENABLE_VOICE                  := 0
-ENABLE_VOX                    := 1
+ENABLE_VOX                    := 0
 ENABLE_ALARM                  := 0
 ENABLE_TX1750                 := 0
-ENABLE_PWRON_PASSWORD         := 1
+ENABLE_PWRON_PASSWORD         := 0
 ENABLE_DTMF_CALLING           := 0
 
 # ---- CUSTOM MODS ----
@@ -49,7 +49,10 @@ ENABLE_MESSENGER_DELIVERY_NOTIFICATION  := 1
 ENABLE_MESSENGER_FSK_MUTE               := 1
 ENABLE_MESSENGER_NOTIFICATION           := 1
 ENABLE_MESSENGER_UART                   := 0
-ENABLE_ENCRYPTION                       := 1
+ENABLE_ENCRYPTION                       := 0
+ENABLE_CW                               := 1
+# CW screen also sends its signal readings out of the serial port
+ENABLE_CW_LOG                           := 0
 
 #############################################################
 
@@ -162,6 +165,9 @@ ifeq ($(ENABLE_MESSENGER),1)
 	OBJS += app/messenger.o
 	OBJS += ui/messenger.o
 endif
+ifeq ($(ENABLE_CW),1)
+	OBJS += app/cw.o
+endif
 ifeq ($(ENABLE_ENCRYPTION),1)
 	OBJS += external/chacha/chacha.o
 	OBJS += helper/crypto.o
@@ -206,13 +212,13 @@ endif
 OBJCOPY = arm-none-eabi-objcopy
 SIZE = arm-none-eabi-size
 
-AUTHOR_STRING := NUNU
+AUTHOR_STRING := NIGHTJAR
 # the user might not have/want git installed
-# can set own version string here (max 7 chars)
+# can set own version string here (max 6 chars)
 ifneq (, $(shell $(WHERE) git))
 	VERSION_STRING := $(shell git describe --tags --exact-match 2>$(NULL_OUTPUT))
 	ifeq (, $(VERSION_STRING))
-    	VERSION_STRING := $(shell git rev-parse --short HEAD)
+    	VERSION_STRING := $(shell git rev-parse --short=6 HEAD | cut -c1-6)
 	endif
 endif
 #VERSION_STRING := 230930b
@@ -364,6 +370,12 @@ ifeq ($(ENABLE_DTMF_CALLING),1)
 endif
 ifeq ($(ENABLE_SPECTRUM_CHANNEL_SCAN),1)
 	CFLAGS  += -DENABLE_SPECTRUM_CHANNEL_SCAN
+endif
+ifeq ($(ENABLE_CW),1)
+	CFLAGS  += -DENABLE_CW
+endif
+ifeq ($(ENABLE_CW_LOG),1)
+	CFLAGS  += -DENABLE_CW_LOG
 endif
 ifeq ($(ENABLE_MESSENGER),1)
 	CFLAGS  += -DENABLE_MESSENGER
