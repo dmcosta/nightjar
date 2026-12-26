@@ -2,13 +2,15 @@
 
 Firmware for the Quansheng UV-K5 and UV-K6 with text messages, a spectrum analyser and a Morse terminal: type Morse on the keypad, read it on the screen.
 
+Nightjar is a fork of [NUNU](https://github.com/kamilsss655/uv-k5-firmware-custom) by [kamilsss655](https://github.com/kamilsss655), who did most of the work you see here, together with egzumer, OneOfEleven, joaquimorg, fagci and DualTachyon. Thank you! This is a hobby project and not an official NUNU or Quansheng release.
+
 <img src="images/radio_picture.jpg" width=300 align="right"/>
 
-* **Guide:** every key, screen and menu item, in [docs/index.html](docs/index.html)
-* **Emulator:** two radios running the real firmware in a browser, in [docs/emulator.html](docs/emulator.html)
+* **[Guide](https://dmcosta.github.io/nightjar/):** every key, screen and menu item
+* **[Emulator](https://dmcosta.github.io/nightjar/emulator.html):** two radios running the real firmware in your browser
 * **Changes:** what is new, in [CHANGES.md](CHANGES.md)
 
-Only for the original hardware with the DP32G030 chip, not the newer V2 and V3 radios. Not an official Quansheng release. Built on the work of others, see [Credits](#credits).
+Only for the original hardware with the DP32G030 chip, not the newer V2 and V3 radios. See also the full [Credits](#credits).
 
 ## Features
 
